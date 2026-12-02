@@ -44,3 +44,14 @@ Linux x86_64 推荐采用 workflow 内固定的 Ubuntu 24.04 宿主。安装 [�
 - `config/build/` 管理版本、SHA256、feed、设备及软件包；`config/files/` 设置无个人参数的首次启动默认值。ImageBuilder 使用 可验证的发布索引 并保留其哈希，SDK 和官方库/内核包版本分开核验。遇到 SDK 不兼容应先核对官方工具链，网络或权限错误本身不构成改用 C 的技术证据。
 - `out/firmware/`、`out/apks/`、`out/official-recovery/` 分别容纳测试固件、第三方 APK 和存在时按签名清单取得的官方救援镜像。日志、来源、验证报告和 `SHA256SUMS` 在 `out/`。ImageBuilder 不重编内核 initramfs，官方救援镜像与候选固件分开标识。
 - 审查分支 `r619ac-phase2` 的推送会请求一次构建。手动和月度触发依赖 GitHub 在默认分支识别此 workflow。每月先生成更新报告，再用固定版本构建；经人审查后才修改锁。工作流只上传短期测试产物和诊断，不创建 GitHub Release。以 Actions 页面对应的运行状态判断是否已验证。
+
+## 第二阶段构建记录
+
+| 运行 | 观察结果与修复 |
+| --- | --- |
+| 本地预检 | Cloud 到 ImmortalWrt 下载域返回 403，改由 GitHub 托管运行器执行同一签名预检 |
+| [签名探测](https://github.com/coolgull/R619AC-Lite/actions/runs/46849773476) | 官方目录的 OpenPGP 文件返回 404。增加官方 usign 验证，只有 OpenPGP 路径缺失才选择此格式，签名或校验无效仍终止 |
+| [发布 feed 核对](https://github.com/coolgull/R619AC-Lite/actions/runs/46850004264) | 已验证签名，官方 buildinfo 未列可选 video feed。仅要求 SDK 使用的 release feeds 与锁匹配，保留官方源清单 |
+| [SDK 准备](https://github.com/coolgull/R619AC-Lite/actions/runs/46850244782) | SDK 和 ImageBuilder 均已下载及校验。翻译目录改名失败，改为显式准备 LuCI BCP 47 目录 |
+| [SDK 和首次组装](https://github.com/coolgull/R619AC-Lite/actions/runs/46856528817) | 精简 feed 和宿主工具构建后，SDK APK 及两种固件组装成功。严格校验发现 Xray 版本与预期不同，ARMv7 配置复验后更新锁 |
+| [记录体积及包版本](https://github.com/coolgull/R619AC-Lite/actions/runs/46857904688) | 组装 sysupgrade 37,478,958 B、factory 39,059,456 B。版本校验发现 ZeroTier 版本漂移，经源码对照后更新锁。本次产物没有通过完整验证 |
