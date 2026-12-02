@@ -6,7 +6,7 @@ luci-ssl
 luci-i18n-base-zh-cn
 luci-theme-argon
 firewall4
-nftables
+nftables-json
 dnsmasq-full
 -dnsmasq
 kmod-ath10k-ct

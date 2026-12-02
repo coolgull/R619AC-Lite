@@ -32,11 +32,11 @@ done
 # Sign that local copy and the local index before the solver accesses them.
 for file in packages/*.apk; do
     [[ -f $file ]] || die "ImageBuilder does not contain its base APKs"
-    "$apk" adbsign --sign "$SIGNING_DIR/private.pem" "$file"
+    "$apk" adbsign --allow-untrusted --sign-key "$SIGNING_DIR/private.pem" "$file"
 done
 cp "$OUT/apks/"*.apk packages/
 "$apk" verify --keys-dir "$IB_DIR/keys" packages/*.apk
-"$apk" mkndx --keys-dir "$IB_DIR/keys" --sign "$SIGNING_DIR/private.pem" \
+"$apk" mkndx --keys-dir "$IB_DIR/keys" --sign-key "$SIGNING_DIR/private.pem" \
     --output packages/packages.adb packages/*.apk
 "$apk" verify --keys-dir "$IB_DIR/keys" packages/packages.adb
 
@@ -49,8 +49,7 @@ mapfile -t packages < <(awk 'NF && $1 !~ /^#/ {print $1}' "$ROOT/config/build/pa
 make -j"$JOBS" V=s image PROFILE="$PROFILE" PACKAGES="${packages[*]}" \
     FILES="$ROOT/config/files" BIN_DIR="$OUT/firmware" \
     DISABLED_SERVICES="sing-box xray zerotier passwall2_server" \
-    BUILD_KEY_APK_SEC="$SIGNING_DIR/private.pem" BUILD_KEY_APK_PUB="$SIGNING_DIR/public/r619ac-lite.pem" \
-    ADD_LOCAL_KEY=1
+    BUILD_KEY_APK_SEC="$SIGNING_DIR/private.pem" BUILD_KEY_APK_PUB="$SIGNING_DIR/public/r619ac-lite.pem"
 
 # Fail if the signed release repository changed during image assembly.
 for idx in "${!repos[@]}"; do

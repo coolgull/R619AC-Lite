@@ -19,7 +19,7 @@ cd "$SDK_DIR"
 ./scripts/feeds update -a
 while read -r method name source; do
     if [[ $name == --root=package ]]; then
-        read -r method name source < <(printf '%s\n' "$source")
+        read -r name source <<<"$source"
     fi
     [[ $(git -C "feeds/$name" rev-parse HEAD) == "${source##*^}" ]] ||
         die "Feed checkout differs from lock: $name"
@@ -56,7 +56,9 @@ for name in "${apps[@]}"; do
     [[ ${#candidates[@]} == 1 ]] || die "Expected one APK for $name, found ${#candidates[@]}"
     file="$OUT/apks/${candidates[0]##*/}"
     cp -- "${candidates[0]}" "$file"
-    "$apk" adbsign --reset-signatures --sign "$SIGNING_DIR/private.pem" "$file"
+    # SDK mkpkg outputs a local unsigned file. Sign exactly this fresh output
+    # and require its signature before indexing or installing it.
+    "$apk" adbsign --allow-untrusted --reset-signatures --sign-key "$SIGNING_DIR/private.pem" "$file"
     "$apk" verify --keys-dir "$SIGNING_DIR/public" "$file"
     "$apk" adbdump "$file" | awk '/^paths:/ {done=1} !done' > "$OUT/evidence/$name.apk-info.txt"
     grep -Fxq '  arch: noarch' "$OUT/evidence/$name.apk-info.txt" ||

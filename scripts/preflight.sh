@@ -63,7 +63,11 @@ jq -e --arg version "$IW_VERSION" --arg revision "$IW_VERSION_CODE" \
 ' "$release_dir/profiles.json" >/dev/null || die "Official profiles do not match locked target or kernel"
 [[ $(<"$release_dir/version.buildinfo") == "$IW_VERSION_CODE" ]] ||
     die "Release version.buildinfo differs from lock"
-for feed in packages luci routing telephony video; do
+# The SDK uses the packages and LuCI feeds; optional upstream feeds may be
+# absent from the buildbot manifest. Record the published file for comparison.
+log "Verified official feeds.buildinfo:"
+cat "$release_dir/feeds.buildinfo" >&2
+for feed in packages luci; do
     locked=$(awk -v feed="$feed" '$2 == feed {sub(/^.*\^/, "", $3); print $3}' "$ROOT/config/build/feeds.conf")
     [[ $locked =~ ^[0-9a-f]{40}$ ]] && grep -Fq "$locked" "$release_dir/feeds.buildinfo" ||
         die "Official feeds.buildinfo differs from lock for $feed"
