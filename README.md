@@ -12,7 +12,7 @@ scripts/build.sh
 scripts/check-updates.sh
 ```
 
-GitHub Actions 生成带校验清单的测试候选，供静态审查。候选固件未经实机验收。
+第二阶段测试候选已通过 [GitHub Actions 静态验证](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174)。[下载测试归档](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174/artifacts/15599378635) 包含 sysupgrade（35.74 MiB）、factory.ubi（37.25 MiB）、同版官方 initramfs 救援镜像、两个 SDK APK、235 包清单和 SHA256。候选固件未经实机验收，不可据此刷机。
 
 | 文档 | 用途 |
 | --- | --- |

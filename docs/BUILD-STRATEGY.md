@@ -41,7 +41,7 @@ Linux x86_64 推荐采用 workflow 内固定的 Ubuntu 24.04 宿主。安装 [�
 
 - `scripts/build.sh --preflight` 检查官方目录、使用锁定发布公钥验证 SHA256 清单，校验 profile、feeds、SDK 和 ImageBuilder。v25.12.2 的该目录提供 usign 签名，OpenPGP 路径返回 404。下载缓存位于 `.cache/`，校验失败不会继续；修复下载路径后可再次运行。
 - `scripts/build.sh` 按固定 SDK、feeds 和 PassWall2 提交构建应用及简体中文。显式构建 Lua、LuCI 两套宿主工具，仅编译 PassWall2 APK；目标运行依赖完整保留在 APK 元数据中，由 ImageBuilder 从同版签名索引解析。PassWall2 固定为 `26.8.27-1`，其 Xray 最低版本为 `26.3.27`。发布目录的签名 APK 索引实际解出 `26.10.21-r1`，已用该版本的上游 ARMv7 核心复验配置并更新固定值。sing-box 固定 `1.12.25-r1`，ZeroTier 按签名仓库实测固定 `1.16.2-r1`。应用包和索引在隔离工作区签名，构建进程退出时删除临时私钥，独立 APK 归档附本次构建的公钥，供审查和离线验签。每次构建独立签名会改变成品哈希；审核时同时比较包清单、签名公钥和内容报告。
-- `config/build/` 管理版本、SHA256、feed、设备及软件包；`config/files/` 设置无个人参数的首次启动默认值。ImageBuilder 使用 可验证的发布索引 并保留其哈希，SDK 和官方库/内核包版本分开核验。遇到 SDK 不兼容应先核对官方工具链，网络或权限错误本身不构成改用 C 的技术证据。
+- `config/build/` 管理版本、SHA256、feed、设备及软件包；`config/files/` 设置无个人参数的首次启动默认值。ImageBuilder 使用可验证的发布索引并保留其哈希，SDK 和官方库/内核包版本分开核验。遇到 SDK 不兼容应先核对官方工具链，网络或权限错误本身不构成改用 C 的技术证据。
 - `out/firmware/`、`out/apks/`、`out/official-recovery/` 分别容纳测试固件、第三方 APK 和存在时按签名清单取得的官方救援镜像。日志、来源、验证报告和 `SHA256SUMS` 在 `out/`。ImageBuilder 不重编内核 initramfs，官方救援镜像与候选固件分开标识。
 - 审查分支 `r619ac-phase2` 的推送会请求一次构建。手动和月度触发依赖 GitHub 在默认分支识别此 workflow。每月先生成更新报告，再用固定版本构建；经人审查后才修改锁。工作流只上传短期测试产物和诊断，不创建 GitHub Release。以 Actions 页面对应的运行状态判断是否已验证。
 
@@ -56,3 +56,8 @@ Linux x86_64 推荐采用 workflow 内固定的 Ubuntu 24.04 宿主。安装 [�
 | [SDK 和首次组装](https://github.com/coolgull/R619AC-Lite/actions/runs/46856528817) | 精简 feed 和宿主工具构建后，SDK APK 及两种固件组装成功。严格校验发现 Xray 版本与预期不同，ARMv7 配置复验后更新锁 |
 | [记录体积及包版本](https://github.com/coolgull/R619AC-Lite/actions/runs/46857904688) | 组装 sysupgrade 37,478,958 B、factory 39,059,456 B。版本校验发现 ZeroTier 版本漂移，经源码对照后更新锁。本次产物没有通过完整验证 |
 | [完整清单与元数据](https://github.com/coolgull/R619AC-Lite/actions/runs/46858707891) | 235 个包、镜像哈希、Linux 6.12.103 ABI 和 UBI 校验通过。旧验证器误读兼容版本 1.1 的旧字段，现按上游选择 `new_supported_devices`，继续要求唯一目标为 128M |
+| [测试候选通过](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174) | 提交 `106b04a` 通过所有静态检查并上传 [测试归档](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174/artifacts/15599378635) |
+
+成功运行的 sysupgrade 为 **37,478,958 B（35.74 MiB）**，factory.ubi 为 **39,059,456 B（37.25 MiB）**。内核为 Linux 6.12.103，APK ABI 为 `6.12.103~998ea31d74643c416ab9780a50b0f5b0-r1`。归档包含两份镜像、经官方签名清单核对的 initramfs、PassWall2 应用及简体中文 APK、公钥、235 包 manifest、版本来源、验证报告和 `SHA256SUMS`。CI 下载时对官方输入逐项校验，上传前复核最终 SHA256。Cloud 的 GitHub 归档存储下载返回 403，交付以 Actions 发布的归档和验证结果为准。
+
+实际软件版本为 PassWall2 `26.8.27-r1`（简体中文包 `26.8.27`）、sing-box `1.12.25-r1`、Xray `26.10.21-r1`、ZeroTier `1.16.2-r1`、LuCI ZeroTier `26.298.29275~c84adb9`、Argon `2.4.7-r20260824`、dnsmasq-full `2.93-r2`。本环境运行的更新检查确认 ImmortalWrt 稳定标签仍为 `v25.12.2`。正式发布仍需实机、迁移及恢复验收。

@@ -41,3 +41,6 @@
 
 
 在当前构建阶段，`scripts/check-images.py` 验证包清单、内核 ABI、sysupgrade 容器、factory.ubi 卷表及容量，`scripts/verify.sh` 读取 FIT/DTB 和 fwtool 元数据，并用 ARM 用户态模拟运行固件中的 Lua 生成器与核心配置检查。配置用例使用保留地址、测试字符串和隔离的出站配置，既不执行真实握手也不启动代理服务。此处的离线 UBI 余量只是由用户报告的 LEB 数及两个 payload 的取整值推导，未计入 `rootfs_data_max` 或新的设备状态。
+
+
+[第二阶段成功运行](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174) 已通过官方预检、签名 APK 和 235 包清单、镜像设备标识和哈希、FIT/DTB、UBI 卷表及镜像容量检查。镜像解包后的 ARM Cortex-A7 模拟通过八组配置用例（AnyTLS、Hysteria2、TUIC、VLESS/REALITY/Vision、VLESS/XHTTP、Shadowsocks、Trojan、VMess）。候选符合 50 MiB sysupgrade 优化目标，离线估算写入内核和根文件后还剩 704 个 LEB。该值不代表实机 overlay 空间。协议握手、实际网络行为、迁移、回退、内存及 72 小时测试待实机验收。

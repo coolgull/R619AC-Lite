@@ -56,3 +56,6 @@
 
 
 ImmortalWrt v25.12.2 的 IPQ40xx 设备模板声明兼容版本 `1.1`，原因是 swconfig 配置不能迁移到 DSA。该版本用 `new_supported_devices` 登记设备，旧 `supported_devices` 只含兼容性警告。候选校验读取实际生效的字段并要求精确匹配 `p2w,r619ac-128m`。旧设备使用的实际兼容值和元数据解析代码仍需比对。即使 NAND 写入路径相符，旧验证器若拒绝镜像也必须停止，不能将元数据警告作为强刷依据。[IPQ40xx 兼容声明](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/target/linux/ipq40xx/image/Makefile) · [升级元数据检查](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/package/base-files/files/lib/upgrade/fwtool.sh)
+
+
+[第二阶段候选静态验证](https://github.com/coolgull/R619AC-Lite/actions/runs/46872710174) 确认了新版设备标识、FIT 配置、内嵌 DTB NAND 范围和 factory UBI 卷表。sysupgrade 中的内核为 3,706,240 B，根文件系统为 33,766,400 B。按用户报告的 1,000 个 LEB 估算剩余 704 个 LEB（85.25 MiB），未计入旧机 `rootfs_data_max`、设备实际保留量或坏块变化。静态检查未验证旧引导器是否能成功加载新版 FIT。实际刷机前仍需核对旧分区偏移、启动环境和 MIBIB、兼容版本校验，以及无需修改 NOR 的救援和回退路径。
