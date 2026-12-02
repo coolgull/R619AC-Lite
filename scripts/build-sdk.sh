@@ -22,23 +22,35 @@ done
 cp "$ROOT/config/build/feeds.conf" "$SDK_DIR/feeds.conf"
 
 cd "$SDK_DIR" || die "Cannot enter SDK directory"
-# Only the base, LuCI and packages feeds supply the selected SDK recipe.
-# Keep the other release feeds locked for a possible source build.
+# Fetch each pinned commit directly. Avoid fetching and indexing moving
+# default branches, and install recipes only for this SDK package.
 export GIT_TERMINAL_PROMPT=0
-log "Fetching locked SDK feeds: base, packages, luci"
-timeout --kill-after=30s 8m ./scripts/feeds update base packages luci
+mkdir -p feeds
 while read -r _ name source; do
     if [[ $name == --root=package ]]; then
         read -r name source <<<"$source"
     fi
     case "$name" in base|packages|luci) ;; *) continue ;; esac
-    [[ $(git -C "feeds/$name" rev-parse HEAD) == "${source##*^}" ]] ||
+    repo="feeds/$name"
+    revision="${source##*^}"
+    log "Fetching SDK feed $name at $revision"
+    git init -q "$repo"
+    git -C "$repo" remote add origin "${source%%^*}"
+    timeout --kill-after=30s 3m git -C "$repo" fetch --depth=1 origin "$revision"
+    git -C "$repo" -c advice.detachedHead=false checkout --detach FETCH_HEAD
+    [[ $(git -C "$repo" rev-parse HEAD) == "$revision" ]] ||
         die "Feed checkout differs from lock: $name"
+    timeout --kill-after=30s 2m git -C "$repo" submodule update --init --recursive --depth 1
 done < feeds.conf
-for feed in base packages luci; do
-    log "Installing SDK feed metadata: $feed"
-    timeout --kill-after=30s 8m ./scripts/feeds install -p "$feed" -a
-done
+log "Indexing pinned SDK feeds"
+timeout --kill-after=30s 7m ./scripts/feeds update -i base packages luci
+log "Installing recipes required for the PassWall2 SDK package"
+timeout --kill-after=30s 5m ./scripts/feeds install \
+    lua luci-base luci-compat luci-lib-jsonc luci-lua-runtime libuci-lua lyaml \
+    coreutils coreutils-base64 coreutils-nohup coreutils-timeout curl ip-full \
+    resolveip tcping geoview v2ray-geodata unzip \
+    firewall4 dnsmasq-full chinadns-ng nftables-json \
+    sing-box xray-core
 cp -a "$app" package/luci-app-passwall2
 
 # Keep the SDK's ABI configuration. Override only these package symbols.
