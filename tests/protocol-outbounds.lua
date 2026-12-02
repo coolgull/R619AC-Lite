@@ -68,6 +68,18 @@ local function generate(name, protocol, core, extra)
     if core == sing then node.transport = nil end
     for k, v in pairs(extra or {}) do node[k] = v end
     local outbound = assert(core.gen_outbound(nil, node, name))
+    assert((outbound.type or outbound.protocol) == protocol, "Unexpected outbound protocol for " .. name)
+    if name == "reality-vision" then
+        assert(outbound.streamSettings.security == "reality")
+        assert(outbound.streamSettings.realitySettings.shortId == node.reality_shortId)
+        assert(outbound.settings.flow == node.flow)
+    elseif name == "hysteria2" then
+        assert(outbound.obfs.type == "salamander" and outbound.tls.enabled)
+    elseif name == "anytls" then
+        assert(outbound.password == node.password and outbound.tls.enabled)
+    elseif name == "xhttp" then
+        assert(outbound.streamSettings.network == "xhttp")
+    end
     local config = { outbounds = { outbound } }
     if core == sing then
         config.dns = { servers = { { type = "local", tag = "local" } } }

@@ -89,8 +89,10 @@ log "Verified release selections: $ib_name, $sdk_name"
 # Official recovery images remain separate from project-generated images.
 jq -r --arg p "$PROFILE" '.profiles[$p].images[] | [.type,.name,.sha256] | @tsv' \
     "$release_dir/profiles.json" > "$release_dir/official-images.tsv"
+: > "$release_dir/toolchains.tsv"
 for file in "$ib_name" "$sdk_name"; do
     hash=$(sum_for "$release_dir/sha256sums" "$file")
     cached "$TARGET_URL/$file" "$release_cache/$file" "$hash"
+    printf '%s\t%s\n' "$hash" "$TARGET_URL/$file" >> "$release_dir/toolchains.tsv"
 done
 touch "$WORK/release.verified"

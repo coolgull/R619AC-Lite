@@ -11,13 +11,18 @@ on:
     - cron: '23 19 3 * *'
   push:
     branches: [r619ac-phase2]
+    paths:
+      - '.github/workflows/test-firmware.yml'
+      - 'config/**'
+      - 'scripts/**'
+      - 'tests/**'
 
 permissions:
   contents: read
 
 concurrency:
   group: r619ac-test-firmware-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -81,6 +86,19 @@ jobs:
             out/update-report.md
           if-no-files-found: warn
           retention-days: 14
+      - name: Summarize candidate evidence
+        if: success() && inputs.preflight_only != true
+        run: |
+          summary=$(jq -c . out/verification/size-and-abi.json)
+          printf '::notice title=Verified candidate::%s\n' "$summary"
+          {
+            echo '### R619AC 128M static test candidate'
+            echo
+            echo '```json'
+            jq . out/verification/size-and-abi.json
+            echo '```'
+            echo 'Full firmware, manifest and checksums are in the corresponding test artifact.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload verified test candidate
         if: success() && inputs.preflight_only != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

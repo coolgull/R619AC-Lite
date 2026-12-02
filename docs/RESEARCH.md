@@ -55,3 +55,12 @@ PassWall2 发布提供 `packages_apk_arm_cortex-a7_neon-vfpv4.zip`，上游 CI �
 ## 无线和有线
 
 128M 共用设备树启用两路 IPQ4019 无线设备，均引用 ART 的独立校准段。平台包列表含 `kmod-ath10k-ct`、`ath10k-firmware-qca4019-ct`、`wpad-openssl`，generic 还含 `ath10k-board-qca4019`。板级网络配置选择 `lan1 lan2 lan3 lan4` 和 `wan`。netifd 及无线脚本具备原生 AP/STA 配置入口。双频工作有源码依据，同射频并发能力、监管域、校准正确性和掉线恢复仍需用 `iw phy` 与实机验证。[公共设备树](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/target/linux/ipq40xx/files-6.12/arch/arm/boot/dts/qcom/qcom-ipq4019-r619ac.dtsi) · [默认包](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/target/linux/ipq40xx/Makefile) · [板级网络](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/target/linux/ipq40xx/base-files/etc/board.d/02_network) · [无线脚本](https://github.com/immortalwrt/immortalwrt/tree/v25.12.2/package/network/config/wifi-scripts)
+
+## 第二阶段追加验证
+
+GitHub 托管运行器已验证 25.12.2 的官方 `sha256sums.sig`，签名算法与发布 keyring 的 usign 键 ID 为 `467a35c14d7fbc5c`。同目录的 `sha256sums.asc` 返回 404。已按签名清单核验 `profiles.json`、`config.buildinfo`、`feeds.buildinfo`、`version.buildinfo` 和以下两个工具归档。签名验证使用同版 ImmortalWrt 包定义引用的公钥及 usign 源码。官方发布的实际 packages/LuCI feed 提交与锁一致，发布清单省略了未参与该构建的 video feed。[托管验证记录](https://github.com/coolgull/R619AC-Lite/actions/runs/46850244782)
+
+- [官方 ImageBuilder](https://downloads.immortalwrt.org/releases/25.12.2/targets/ipq40xx/generic/immortalwrt-imagebuilder-25.12.2-ipq40xx-generic.Linux-x86_64.tar.zst)
+- [官方 SDK，GCC 14.3.0 / musl eabi](https://downloads.immortalwrt.org/releases/25.12.2/targets/ipq40xx/generic/immortalwrt-sdk-25.12.2-ipq40xx-generic_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst)
+
+实施锁定 **PassWall2 26.8.27-1**，其 Xray 生成器声明最低 `26.3.27`。第一阶段考察的 PassWall2 26.12.1-1 声明最低 `26.9.9`，与同版官方 feed 候选 Xray 26.3.27 存在冲突。已用两个官方上游 x86_64 核心（sing-box 1.12.25 和 Xray 26.3.27）解析同版本 PassWall2 出站生成器的八组配置，包括 AnyTLS、Hysteria2（Salamander）、TUIC、VLESS/REALITY/Vision、VLESS/XHTTP、Shadowsocks、Trojan 和 VMess。此检查只覆盖配置生成及核心解析，握手、LuCI 交互与 ARM 转发留给后续验收。[26.8.27 生成器](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/26.8.27-1/luci-app-passwall2/luasrc/passwall2/util_xray.lua) · [26.12.1 生成器](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/26.12.1-1/luci-app-passwall2/luasrc/passwall2/util_xray.lua)

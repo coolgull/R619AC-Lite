@@ -43,8 +43,11 @@ openssl ecparam -name prime256v1 -genkey -noout -out "$SIGNING_DIR/private.pem"
 openssl pkey -in "$SIGNING_DIR/private.pem" -pubout -out "$SIGNING_DIR/public/r619ac-lite.pem"
 umask 022
 
+log "Building SDK application APKs"
 "$ROOT/scripts/build-sdk.sh"
+log "Assembling the R619AC 128M image"
 "$ROOT/scripts/build-image.sh"
+log "Checking image, UBI, ABI and ARM protocol fixtures"
 "$ROOT/scripts/verify.sh"
 sed -i '1s/^status=.*/status=static-test-candidate/' "$OUT/provenance.txt"
 cd "$OUT" || die "Cannot enter output directory"
