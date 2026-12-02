@@ -67,3 +67,6 @@ GitHub 托管运行器已验证 25.12.2 的官方 `sha256sums.sig`，签名算�
 
 
 [实际镜像组装运行](https://github.com/coolgull/R619AC-Lite/actions/runs/46856528817) 完成 SDK APK 和 ImageBuilder 产物组装，随后被严格的版本清单检查拦截。签名发布仓库实际提供 Xray `26.10.21-r1`，与固定源代码调查时的版本不同。更新版本锁前，用 [Xray v26.10.21 ARMv7 上游正式资产](https://github.com/XTLS/Xray-core/releases/tag/v26.10.21) 核对 SHA256，并在 Cortex-A7 模拟中通过八组配置校验。PassWall2 在 Xray 26.7.11 起为 XHTTP 生成 `method`，旧版生成 `network`，夹具按实际核心版本检查对应字段。
+
+
+[复建记录](https://github.com/coolgull/R619AC-Lite/actions/runs/46857904688) 进一步确认 `sing-box 1.12.25-r1`、`xray-core 26.10.21-r1`、`luci-app-passwall2 26.8.27-r1` 及 `zerotier 1.16.2-r1`。ZeroTier 锁随后按实际的签名索引更新。已比对 25.12 feed 的新旧包默认配置及 `zerotier-fw4`，这两处相同，项目仍清理示例网络并关闭默认传输入站放行。新包配方标明 MPL-2.0，公开再分发按上游说明继续核对 `nonfree/` 和捆绑第三方代码是否进入产物。[ZeroTier 1.16.2 许可证说明](https://github.com/zerotier/ZeroTierOne/blob/1.16.2/LICENSE.txt)

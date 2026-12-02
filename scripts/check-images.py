@@ -162,6 +162,12 @@ def main():
         "within_size_goal": upgrade.stat().st_size <= args.size_goal,
         "projected_remaining_LEBs_excluding_rootfs_data_max": args.old_lebs - lebs,
         "packages": len(packages),
+        "selected_package_versions": {
+            name: packages[name] for name in (
+                "luci-app-passwall2", "luci-i18n-passwall2-zh-cn", "sing-box", "xray-core",
+                "zerotier", "luci-app-zerotier", "luci-theme-argon", "dnsmasq-full",
+            )
+        },
         "kernel_abi": packages["kernel"],
     }
     print(json.dumps(report, indent=2))
