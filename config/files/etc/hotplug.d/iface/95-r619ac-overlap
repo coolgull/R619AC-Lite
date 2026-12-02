@@ -1,0 +1,43 @@
+#!/bin/sh
+# shellcheck shell=busybox
+# Compare attached IPv4 networks when netifd publishes an address update.
+# No polling and no configuration changes. Warnings appear in LuCI's System Log.
+case "$ACTION" in
+    ifup) ;;
+    ifupdate) [ "${IFUPDATE_ADDRESSES:-0}" = 1 ] || exit 0 ;;
+    *) exit 0 ;;
+esac
+
+. /lib/functions.sh
+. /lib/functions/network.sh
+. /lib/functions/ipv4.sh
+. /lib/r619ac-lite/subnet.sh
+
+uplinks=''
+# Called by config_foreach.
+# shellcheck disable=SC2329
+r619ac_collect_wan() {
+    local name networks
+    config_get name "$1" name
+    [ "$name" = wan ] || return 0
+    config_get networks "$1" network
+    uplinks="${uplinks:+$uplinks }$networks"
+}
+config_load firewall
+config_foreach r619ac_collect_wan zone
+[ -n "$uplinks" ] || exit 0
+if [ "$INTERFACE" != lan ]; then
+    case " $uplinks " in *" $INTERFACE "*) ;; *) exit 0 ;; esac
+    uplinks="$INTERFACE"
+fi
+network_get_subnet lan_subnet lan || exit 0
+
+for iface in $uplinks; do
+    [ "$iface" != lan ] || continue
+    network_get_subnet wan_subnet "$iface" || continue
+    if r619ac_subnets_overlap "$lan_subnet" "$wan_subnet"; then
+        logger -p daemon.warning -t r619ac-lite \
+            "IPv4 subnet overlap: lan and $iface; change one network in LuCI."
+    fi
+done
+exit 0

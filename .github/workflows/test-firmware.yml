@@ -1,0 +1,116 @@
+name: R619AC 128M test firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: Only verify the official release and tool archives
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 19 3 * *'
+  push:
+    branches: [r619ac-phase2]
+    paths:
+      - '.github/workflows/test-firmware.yml'
+      - 'config/**'
+      - 'scripts/**'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r619ac-test-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      JOBS: '3'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Host prerequisites
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -qy install --no-install-recommends \
+            build-essential gawk gettext git libncurses-dev libssl-dev rsync \
+            unzip xsltproc zlib1g-dev zstd gnupg jq python3-setuptools file \
+            device-tree-compiler u-boot-tools squashfs-tools qemu-user-static
+      - id: downloads
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .cache
+          key: r619ac-${{ runner.os }}-${{ hashFiles('config/build/upstream.env', 'config/build/feeds.conf') }}
+          restore-keys: |
+            r619ac-${{ runner.os }}-
+      - name: Check upstream releases
+        if: github.event_name == 'schedule'
+        run: scripts/check-updates.sh
+        continue-on-error: true
+      - name: Verify official release and cache inputs
+        timeout-minutes: 15
+        run: scripts/build.sh --preflight
+      - name: Cache verified archives
+        if: steps.downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .cache
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
+      - name: Build and verify the test candidate
+        if: inputs.preflight_only != true
+        timeout-minutes: 70
+        run: scripts/build.sh
+      - name: Annotate failed build stage
+        if: failure()
+        run: |
+          if [[ -s out/logs/build.log ]]; then
+            message=$(tail -n 15 out/logs/build.log | cut -c1-220)
+            message=${message//%/%25}
+            message=${message//$'\r'/%0D}
+            message=${message//$'\n'/%0A}
+            printf '::error title=R619AC build failed::%s\n' "$message"
+          fi
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: r619ac-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/logs/
+            out/evidence/
+            out/update-report.md
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Summarize candidate evidence
+        if: success() && inputs.preflight_only != true
+        run: |
+          summary=$(jq -c . out/verification/size-and-abi.json)
+          printf '::notice title=Verified candidate::%s\n' "$summary"
+          {
+            echo '### R619AC 128M static test candidate'
+            echo
+            echo '```json'
+            jq . out/verification/size-and-abi.json
+            echo '```'
+            echo 'Full firmware, manifest and checksums are in the corresponding test artifact.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload verified test candidate
+        if: success() && inputs.preflight_only != true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: r619ac-128m-test-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/firmware/
+            out/apks/
+            out/official-recovery/
+            out/verification/
+            out/evidence/
+            out/provenance.txt
+            out/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
