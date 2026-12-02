@@ -4,6 +4,9 @@ need python3 jq fdtget dumpimage unsquashfs qemu-arm-static sudo
 [[ -n ${IB_DIR:-} && -n ${SIGNING_DIR:-} ]] || die "Run scripts/build.sh"
 report="$OUT/verification"
 mkdir -p "$report"
+mapfile -t manifests < <(find "$OUT/firmware" -maxdepth 1 -type f -name "*$PROFILE.manifest")
+[[ ${#manifests[@]} == 1 ]] || die "Expected one candidate manifest"
+cp -- "${manifests[0]}" "$EVIDENCE/candidate.manifest"
 python3 "$ROOT/scripts/check-images.py" "$OUT/firmware" "$report" "$ROOT/config/build/packages.txt" \
     --profile "$PROFILE" --board "$BOARD" --version "$IW_VERSION" --revision "$IW_VERSION_CODE" \
     --target "$TARGET" --arch "$TARGET_ARCH" --nand "$NAND_BYTES" --leb "$LEB_BYTES" \

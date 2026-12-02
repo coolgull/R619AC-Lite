@@ -64,3 +64,6 @@ GitHub 托管运行器已验证 25.12.2 的官方 `sha256sums.sig`，签名算�
 - [官方 SDK，GCC 14.3.0 / musl eabi](https://downloads.immortalwrt.org/releases/25.12.2/targets/ipq40xx/generic/immortalwrt-sdk-25.12.2-ipq40xx-generic_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst)
 
 实施锁定 **PassWall2 26.8.27-1**，其 Xray 生成器声明最低 `26.3.27`。第一阶段考察的 PassWall2 26.12.1-1 声明最低 `26.9.9`，与同版官方 feed 候选 Xray 26.3.27 存在冲突。已用两个官方上游版本（sing-box 1.12.25 和 Xray 26.3.27）在 x86_64 及 Cortex-A7 用户态模拟中解析同版本 PassWall2 出站生成器的八组配置，包括 AnyTLS、Hysteria2（Salamander）、TUIC、VLESS/REALITY/Vision、VLESS/XHTTP、Shadowsocks、Trojan 和 VMess。核心归档均核对发布 SHA256。此检查只覆盖配置生成和上游核心解析；镜像内的软件包、握手、LuCI 交互与实际转发分别验收。[26.8.27 生成器](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/26.8.27-1/luci-app-passwall2/luasrc/passwall2/util_xray.lua) · [26.12.1 生成器](https://github.com/Openwrt-Passwall/openwrt-passwall2/blob/26.12.1-1/luci-app-passwall2/luasrc/passwall2/util_xray.lua)
+
+
+[实际镜像组装运行](https://github.com/coolgull/R619AC-Lite/actions/runs/46856528817) 完成 SDK APK 和 ImageBuilder 产物组装，随后被严格的版本清单检查拦截。签名发布仓库实际提供 Xray `26.10.21-r1`，与固定源代码调查时的版本不同。更新版本锁前，用 [Xray v26.10.21 ARMv7 上游正式资产](https://github.com/XTLS/Xray-core/releases/tag/v26.10.21) 核对 SHA256，并在 Cortex-A7 模拟中通过八组配置校验。PassWall2 在 Xray 26.7.11 起为 XHTTP 生成 `method`，旧版生成 `network`，夹具按实际核心版本检查对应字段。

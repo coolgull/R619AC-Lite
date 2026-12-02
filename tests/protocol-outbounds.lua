@@ -78,7 +78,8 @@ local function generate(name, protocol, core, extra)
     elseif name == "anytls" then
         assert(outbound.password == node.password and outbound.tls.enabled)
     elseif name == "xhttp" then
-        assert(outbound.streamSettings.network == "xhttp")
+        local transport_key = version_value(xray_version) < version_value("26.7.11") and "network" or "method"
+        assert(outbound.streamSettings[transport_key] == "xhttp")
     end
     local config = { outbounds = { outbound } }
     if core == sing then

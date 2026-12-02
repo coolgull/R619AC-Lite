@@ -40,7 +40,7 @@
 Linux x86_64 推荐采用 workflow 内固定的 Ubuntu 24.04 宿主。安装 [工作流](../.github/workflows/test-firmware.yml) 的依赖，宿主需要具备非交互 sudo 以运行 ARM chroot 静态测试。两阶段工具均由官方下载目录的签名清单选择和校验。
 
 - `scripts/build.sh --preflight` 检查官方目录、使用锁定发布公钥验证 SHA256 清单，校验 profile、feeds、SDK 和 ImageBuilder。v25.12.2 的该目录提供 usign 签名，OpenPGP 路径返回 404。下载缓存位于 `.cache/`，校验失败不会继续；修复下载路径后可再次运行。
-- `scripts/build.sh` 按固定 SDK、feeds 和 PassWall2 提交构建应用及简体中文。显式构建 Lua、LuCI 两套宿主工具，仅编译 PassWall2 APK；目标运行依赖完整保留在 APK 元数据中，由 ImageBuilder 从同版签名索引解析。PassWall2 固定为 `26.8.27-1`，其 Xray 最低版本与官方 feed 的 `26.3.27-r1` 匹配；较新的 `26.12.1-1` 需要 `26.9.9` 或更高版本。sing-box 候选 `1.12.25-r1`，ZeroTier `1.16.0-r2`。应用包和索引在隔离工作区签名，构建进程退出时删除临时私钥，独立 APK 归档附本次构建的公钥，供审查和离线验签。每次构建独立签名会改变成品哈希；审核时同时比较包清单、签名公钥和内容报告。
+- `scripts/build.sh` 按固定 SDK、feeds 和 PassWall2 提交构建应用及简体中文。显式构建 Lua、LuCI 两套宿主工具，仅编译 PassWall2 APK；目标运行依赖完整保留在 APK 元数据中，由 ImageBuilder 从同版签名索引解析。PassWall2 固定为 `26.8.27-1`，其 Xray 最低版本为 `26.3.27`。发布目录的签名 APK 索引实际解出 `26.10.21-r1`，已用该版本的上游 ARMv7 核心复验配置并更新固定值。sing-box 固定 `1.12.25-r1`，ZeroTier 候选 `1.16.0-r2`。应用包和索引在隔离工作区签名，构建进程退出时删除临时私钥，独立 APK 归档附本次构建的公钥，供审查和离线验签。每次构建独立签名会改变成品哈希；审核时同时比较包清单、签名公钥和内容报告。
 - `config/build/` 管理版本、SHA256、feed、设备及软件包；`config/files/` 设置无个人参数的首次启动默认值。ImageBuilder 使用 可验证的发布索引 并保留其哈希，SDK 和官方库/内核包版本分开核验。遇到 SDK 不兼容应先核对官方工具链，网络或权限错误本身不构成改用 C 的技术证据。
 - `out/firmware/`、`out/apks/`、`out/official-recovery/` 分别容纳测试固件、第三方 APK 和存在时按签名清单取得的官方救援镜像。日志、来源、验证报告和 `SHA256SUMS` 在 `out/`。ImageBuilder 不重编内核 initramfs，官方救援镜像与候选固件分开标识。
 - 审查分支 `r619ac-phase2` 的推送会请求一次构建。手动和月度触发依赖 GitHub 在默认分支识别此 workflow。每月先生成更新报告，再用固定版本构建；经人审查后才修改锁。工作流只上传短期测试产物和诊断，不创建 GitHub Release。以 Actions 页面对应的运行状态判断是否已验证。

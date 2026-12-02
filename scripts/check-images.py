@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import sys
 import tarfile
 
 
@@ -36,9 +37,9 @@ def manifest_check(path, selection, versions):
     )
     require(not any(forbidden.search(name) for name in packages),
             "Manifest contains an excluded application")
-    for name, expected in versions.items():
-        require(packages.get(name) == expected,
-                f"{name} version {packages.get(name)!r}, expected {expected!r}")
+    observed = {name: packages.get(name) for name in versions}
+    print("Observed pinned packages: " + json.dumps(observed), file=sys.stderr)
+    require(observed == versions, f"Resolved package versions differ from lock: expected {versions}")
     return packages
 
 
@@ -136,6 +137,7 @@ def main():
         with path.open("rb") as data:
             digest = hashlib.file_digest(data, "sha256").hexdigest()
         require(digest == entry["sha256"], f"Wrong candidate digest: {path}")
+        print(f"Built {path.name}: {entry['size']} bytes", file=sys.stderr)
         selected[suffix] = path
 
     upgrade = selected["-squashfs-sysupgrade.bin"]
