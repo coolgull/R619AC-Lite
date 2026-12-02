@@ -2,7 +2,7 @@
 apk-openssl
 dropbear
 luci
-luci-ssl
+luci-ssl-openssl
 luci-i18n-base-zh-cn
 luci-theme-argon
 firewall4

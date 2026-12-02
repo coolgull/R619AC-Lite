@@ -11,13 +11,19 @@ tar -xzf "$pw2" --strip-components=1 --no-same-owner -C "$SDK_DIR/local-passwall
 app="$SDK_DIR/local-passwall2/luci-app-passwall2"
 
 # The upstream tree uses legacy directory names; pinned LuCI matches BCP 47.
-mv -- "$app/po/zh-cn" "$app/po/zh_Hans"
-mv -- "$app/po/zh-tw" "$app/po/zh_Hant"
+for pair in "zh-cn zh_Hans" "zh-tw zh_Hant"; do
+    read -r legacy bcp47 <<<"$pair"
+    if [[ ! -d $app/po/$bcp47 ]]; then
+        mkdir "$app/po/$bcp47"
+        cp -- "$app/po/$legacy/"*.po "$app/po/$bcp47/"
+    fi
+    [[ -s $app/po/$bcp47/passwall2.po ]] || die "Missing PassWall2 catalog: $bcp47"
+done
 cp "$ROOT/config/build/feeds.conf" "$SDK_DIR/feeds.conf"
 
-cd "$SDK_DIR"
+cd "$SDK_DIR" || die "Cannot enter SDK directory"
 ./scripts/feeds update -a
-while read -r method name source; do
+while read -r _ name source; do
     if [[ $name == --root=package ]]; then
         read -r name source <<<"$source"
     fi

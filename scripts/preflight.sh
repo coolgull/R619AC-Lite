@@ -38,7 +38,7 @@ case "$signature_status" in
         mkdir "$verify_dir/usign"
         tar -xzf "$usign" --no-same-owner --strip-components=1 -C "$verify_dir/usign"
         (
-            cd "$verify_dir/usign"
+            cd "$verify_dir/usign" || exit 1
             cc -O2 -std=gnu99 -Wall -Werror -o usign \
                 ed25519.c edsign.c f25519.c fprime.c sha512.c main.c base64.c
         )
@@ -58,7 +58,7 @@ jq -e --arg version "$IW_VERSION" --arg revision "$IW_VERSION_CODE" \
     .version_number == $version and .version_code == $revision
     and .target == $target and .arch_packages == $arch
     and (.profiles[$p].supported_devices | index($b) != null)
-    and (.linux_kernel.version | test("^6\\.12\\."))
+    and (.linux_kernel.version | test("^6[.]12[.]"))
     and (.linux_kernel.vermagic | test("^[0-9a-f]{32}$"))
 ' "$release_dir/profiles.json" >/dev/null || die "Official profiles do not match locked target or kernel"
 [[ $(<"$release_dir/version.buildinfo") == "$IW_VERSION_CODE" ]] ||
@@ -69,7 +69,7 @@ log "Verified official feeds.buildinfo:"
 cat "$release_dir/feeds.buildinfo" >&2
 for feed in packages luci; do
     locked=$(awk -v feed="$feed" '$2 == feed {sub(/^.*\^/, "", $3); print $3}' "$ROOT/config/build/feeds.conf")
-    [[ $locked =~ ^[0-9a-f]{40}$ ]] && grep -Fq "$locked" "$release_dir/feeds.buildinfo" ||
+    grep -Fxq "$locked" <(awk -v feed="$feed" '$2 == feed {sub(/^.*\^/, "", $3); print $3}' "$release_dir/feeds.buildinfo") ||
         die "Official feeds.buildinfo differs from lock for $feed"
 done
 
@@ -81,8 +81,8 @@ select_archive() {
     } END{if(n!=1)exit 1}' "$release_dir/sha256sums" ||
         die "Cannot select a unique signed Linux x86_64 archive: $pattern"
 }
-ib_name=$(select_archive '^immortalwrt-imagebuilder-(25\.12\.2-)?ipq40xx-generic\.Linux-x86_64\.tar\.zst$')
-sdk_name=$(select_archive '^immortalwrt-sdk-(25\.12\.2-)?ipq40xx-generic_gcc-[0-9.]+_musl_eabi\.Linux-x86_64\.tar\.zst$')
+ib_name=$(select_archive '^immortalwrt-imagebuilder-(25[.]12[.]2-)?ipq40xx-generic[.]Linux-x86_64[.]tar[.]zst$')
+sdk_name=$(select_archive '^immortalwrt-sdk-(25[.]12[.]2-)?ipq40xx-generic_gcc-[0-9.]+_musl_eabi[.]Linux-x86_64[.]tar[.]zst$')
 printf 'IB_ARCHIVE=%s\nSDK_ARCHIVE=%s\n' "$ib_name" "$sdk_name" > "$WORK/release.env"
 log "Verified release selections: $ib_name, $sdk_name"
 
@@ -93,3 +93,4 @@ for file in "$ib_name" "$sdk_name"; do
     hash=$(sum_for "$release_dir/sha256sums" "$file")
     cached "$TARGET_URL/$file" "$release_cache/$file" "$hash"
 done
+touch "$WORK/release.verified"

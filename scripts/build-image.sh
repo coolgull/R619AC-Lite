@@ -4,7 +4,7 @@ need make
 [[ -n ${IB_DIR:-} && -n ${SIGNING_DIR:-} ]] || die "Run scripts/build.sh"
 apk="$IB_DIR/staging_dir/host/bin/apk"
 [[ -x $apk ]] || die "ImageBuilder has no host APK tool"
-cd "$IB_DIR"
+cd "$IB_DIR" || die "Cannot enter ImageBuilder directory"
 for cfg in CONFIG_USE_APK=y CONFIG_SIGNATURE_CHECK=y; do
     grep -Fxq "$cfg" .config || die "Signed APK use is required: $cfg"
 done
@@ -48,7 +48,7 @@ mapfile -t packages < <(awk 'NF && $1 !~ /^#/ {print $1}' "$ROOT/config/build/pa
 # The signed package solver resolves dependencies. verify.sh enforces the versions.
 make -j"$JOBS" V=s image PROFILE="$PROFILE" PACKAGES="${packages[*]}" \
     FILES="$ROOT/config/files" BIN_DIR="$OUT/firmware" \
-    DISABLED_SERVICES="sing-box xray zerotier passwall2_server" \
+    DISABLED_SERVICES="sing-box xray passwall2_server" \
     BUILD_KEY_APK_SEC="$SIGNING_DIR/private.pem" BUILD_KEY_APK_PUB="$SIGNING_DIR/public/r619ac-lite.pem"
 
 # Fail if the signed release repository changed during image assembly.

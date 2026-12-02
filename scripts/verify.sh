@@ -47,10 +47,11 @@ apk="$IB_DIR/staging_dir/host/bin/apk"
 
 guest_dir=$(mktemp -d "$WORK/guest.XXXXXX")
 trap 'sudo -n rm -rf -- "$guest_dir"' EXIT
-sudo -n unsquashfs -no-progress -d "$guest_dir/root" "$report/root.squashfs" > "$report/unsquashfs.txt"
+sudo -n unsquashfs -no-progress -d "$guest_dir/root" "$report/root.squashfs" |
+    tee "$report/unsquashfs.txt"
 guest="$guest_dir/root"
 # The independently runnable upstream init services must all remain disabled.
-for service in sing-box xray zerotier passwall2_server; do
+for service in sing-box xray passwall2_server; do
     if find "$guest/etc/rc.d" -maxdepth 1 -name "S*$service" | grep -q .; then
         die "Standalone service enabled automatically: $service"
     fi

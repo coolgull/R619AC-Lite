@@ -5,11 +5,11 @@ set -e
 # and stay disabled until explicitly set up by the operator.
 uci set network.lan.ipaddr='192.168.1.1'
 uci commit network
-radios="$(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p')"
-for radio in $radios; do
-    uci set "wireless.$radio.disabled=1"
+sections="$(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p; s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p')"
+for section in $sections; do
+    uci set "wireless.$section.disabled=1"
 done
-[ -z "$radios" ] || uci commit wireless
+[ -z "$sections" ] || uci commit wireless
 
 uci set luci.main.lang='zh_cn'
 uci set luci.main.mediaurlbase='/luci-static/argon'

@@ -19,7 +19,7 @@ exec > >(tee "$OUT/logs/build.log") 2>&1
 
 # Ensure results from an earlier run cannot appear as this run's outputs.
 rm -rf -- "$OUT/apks" "$OUT/firmware" "$OUT/official-recovery" "$OUT/verification" "$EVIDENCE"
-rm -f -- "$OUT/SHA256SUMS" "$OUT/provenance.txt"
+rm -f -- "$WORK/release.verified" "$OUT/SHA256SUMS" "$OUT/provenance.txt"
 mkdir -p "$EVIDENCE"
 {
     printf 'status=test-candidate-unverified\nrevision=%s\n' "$(git -C "$ROOT" rev-parse HEAD)"
@@ -47,7 +47,7 @@ umask 022
 "$ROOT/scripts/build-image.sh"
 "$ROOT/scripts/verify.sh"
 sed -i '1s/^status=.*/status=static-test-candidate/' "$OUT/provenance.txt"
-cd "$OUT"
+cd "$OUT" || die "Cannot enter output directory"
 find firmware apks verification evidence -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
 if [[ -d official-recovery ]]; then
     find official-recovery -type f -print0 | sort -z | xargs -0 sha256sum >> SHA256SUMS
