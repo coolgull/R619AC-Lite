@@ -53,6 +53,16 @@ jobs:
           else
             scripts/build.sh
           fi
+      - name: Annotate failed build stage
+        if: failure()
+        run: |
+          if [[ -s out/logs/build.log ]]; then
+            message=$(tail -n 15 out/logs/build.log | cut -c1-220)
+            message=${message//%/%25}
+            message=${message//$'\r'/%0D}
+            message=${message//$'\n'/%0A}
+            printf '::error title=R619AC build failed::%s\n' "$message"
+          fi
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

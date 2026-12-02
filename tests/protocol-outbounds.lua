@@ -22,8 +22,13 @@ package.preload["luci.passwall2.api"] = function()
         cleanEmptyTables = function(t) return next(t) and t or nil end,
         get_app_version = function(name) return name == "sing-box" and sing_version or xray_version end,
         compare_versions = function(a, op, b)
-            assert(op == ">=")
-            return version_value(a) >= version_value(b)
+            a, b = version_value(a), version_value(b)
+            if op == ">=" then return a >= b end
+            if op == ">" then return a > b end
+            if op == "<=" then return a <= b end
+            if op == "<" then return a < b end
+            if op == "=" or op == "==" then return a == b end
+            error("Unexpected version comparison: " .. op)
         end,
     }
 end
