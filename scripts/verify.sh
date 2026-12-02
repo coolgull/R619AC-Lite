@@ -21,7 +21,13 @@ fwtool="$IB_DIR/staging_dir/host/bin/fwtool"
 mapfile -t upgrades < <(find "$OUT/firmware" -maxdepth 1 -type f -name "*$PROFILE-squashfs-sysupgrade.bin")
 [[ ${#upgrades[@]} == 1 ]] || die "Expected one candidate sysupgrade file"
 "$fwtool" -i "$report/fwtool.json" "${upgrades[0]}"
-jq -e --arg board "$BOARD" '.supported_devices == [$board]' "$report/fwtool.json" >/dev/null
+cp "$report/fwtool.json" "$EVIDENCE/candidate-fwtool.json"
+if ! jq -e --arg board "$BOARD" --arg profile "$PROFILE" \
+    --arg target "$TARGET" --arg release "$IW_VERSION" --arg compat "$IMAGE_COMPAT_VERSION" \
+    -f "$ROOT/config/build/sysupgrade-metadata.jq" "$report/fwtool.json" >/dev/null; then
+    jq -c . "$report/fwtool.json" >&2
+    die "Unexpected sysupgrade release or compatibility metadata"
+fi
 fit_config=$(fdtget "$kernel" /configurations default)
 [[ $fit_config == config@10 ]] || die "Unexpected FIT configuration: $fit_config"
 fit_kernel=$(fdtget "$kernel" "/configurations/$fit_config" kernel)
