@@ -33,7 +33,7 @@
 | `ubinfo -a`、UBI 和 MTD sysfs、启动日志节选 | 实际附着 MTD、卷名/ID/大小、LEB/PEB、坏块、保留空间、页大小/VID 偏移 |
 | `/proc/cmdline`、live DT、MTD 偏移、引导日志 | 启动参数、分区介质和偏移、FIT 配置（源码为 `config@10`）、引导程序实际读取的 UBI 卷及板上 NAND/MIBIB 布局 |
 | `/lib/upgrade/platform.sh`、旧版 `nand.sh`、`/sbin/sysupgrade` 相关部分 | 旧系统的镜像校验、支持设备、升级路径、目标分区、卷保留与重建行为、保留配置标志 |
-| 可信新镜像与签名清单 | 匹配 128M profile、文件名和哈希；离线核对 `supported_devices`、兼容版本、镜像 tar 结构、FIT、UBI 参数及旧脚本解析 |
+| 可信新镜像与签名清单 | 匹配 128M profile、文件名和哈希；按兼容版本离线核对 `supported_devices` 或 `new_supported_devices`、兼容版本、镜像 tar 结构、FIT、UBI 参数及旧脚本解析 |
 | 经确认的恢复方式 | 现场有线入口和串口/该机已有恢复能力、可用的旧镜像、设备专有数据的离线安全备份及失效后的恢复条件；没有经过验证的恢复路径时停止 |
 
 拿到完整资料后离线比对旧 DTS 和脚本，确认只更新预期 NAND，确认可保住 Bootloader/MIBIB、ART 及已有恢复链。在用户授权且满足门槛后，验证旧 sysupgrade 的测试模式确实只读，再由授权人员验证所选 128M sysupgrade 镜像能通过正常检查。测试模式通过仅代表旧工具接受镜像。实际刷机需要独立授权和恢复条件，且应从空白配置启动并手工重录必要参数。
@@ -53,3 +53,6 @@
 
 
 作为工具验证，用 `dumpimage` 和 `fdtget` 对 [同设备的第三方参考镜像](https://github.com/vbskycn/P2W-R619AC/releases/tag/R619AC-IMM25.12-2026.08.28-1958) 进行了离线检查，FIT 默认 `config@10`、外层压缩标记为 none、装载和入口均为 `0x80208000`，内含 DTB 显示 `ubi` 从 NAND 偏移 0 起长 `0x08000000`。参考数据验证了解析方法，与本项目候选和旧设备的实测分开记录。
+
+
+ImmortalWrt v25.12.2 的 IPQ40xx 设备模板声明兼容版本 `1.1`，原因是 swconfig 配置不能迁移到 DSA。该版本用 `new_supported_devices` 登记设备，旧 `supported_devices` 只含兼容性警告。候选校验读取实际生效的字段并要求精确匹配 `p2w,r619ac-128m`。旧设备使用的实际兼容值和元数据解析代码仍需比对。即使 NAND 写入路径相符，旧验证器若拒绝镜像也必须停止，不能将元数据警告作为强刷依据。[IPQ40xx 兼容声明](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/target/linux/ipq40xx/image/Makefile) · [升级元数据检查](https://github.com/immortalwrt/immortalwrt/blob/v25.12.2/package/base-files/files/lib/upgrade/fwtool.sh)

@@ -55,3 +55,4 @@ Linux x86_64 推荐采用 workflow 内固定的 Ubuntu 24.04 宿主。安装 [�
 | [SDK 准备](https://github.com/coolgull/R619AC-Lite/actions/runs/46850244782) | SDK 和 ImageBuilder 均已下载及校验。翻译目录改名失败，改为显式准备 LuCI BCP 47 目录 |
 | [SDK 和首次组装](https://github.com/coolgull/R619AC-Lite/actions/runs/46856528817) | 精简 feed 和宿主工具构建后，SDK APK 及两种固件组装成功。严格校验发现 Xray 版本与预期不同，ARMv7 配置复验后更新锁 |
 | [记录体积及包版本](https://github.com/coolgull/R619AC-Lite/actions/runs/46857904688) | 组装 sysupgrade 37,478,958 B、factory 39,059,456 B。版本校验发现 ZeroTier 版本漂移，经源码对照后更新锁。本次产物没有通过完整验证 |
+| [完整清单与元数据](https://github.com/coolgull/R619AC-Lite/actions/runs/46858707891) | 235 个包、镜像哈希、Linux 6.12.103 ABI 和 UBI 校验通过。旧验证器误读兼容版本 1.1 的旧字段，现按上游选择 `new_supported_devices`，继续要求唯一目标为 128M |
