@@ -1,0 +1,31 @@
+#!/bin/sh
+set -e
+
+# Run after board discovery and package defaults. Radios have no saved uplink
+# and stay disabled until explicitly set up by the operator.
+uci set network.lan.ipaddr='192.168.1.1'
+uci commit network
+radios="$(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p')"
+for radio in $radios; do
+    uci set "wireless.$radio.disabled=1"
+done
+[ -z "$radios" ] || uci commit wireless
+
+uci set luci.main.lang='zh_cn'
+uci set luci.main.mediaurlbase='/luci-static/argon'
+uci commit luci
+
+# Bind SSH to the management LAN on a fresh install; fw4 separately rejects
+# WAN input. A user may later configure a restricted ZeroTier SSH listener.
+uci set 'dropbear.@dropbear[0].Interface=lan'
+uci commit dropbear
+
+uci set zerotier.global.enabled='0'
+uci set zerotier.global.secret=''
+uci set zerotier.global.fw_allow_input='0'
+uci -q delete zerotier.earth || :
+uci commit zerotier
+
+uci set 'passwall2.@global[0].enabled=0'
+uci set 'passwall2.@global[0].socks_enabled=0'
+uci commit passwall2

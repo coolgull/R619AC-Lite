@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+source "$(dirname -- "$0")/common.sh"
+need git make openssl
+[[ -n ${SDK_DIR:-} && -n ${SIGNING_DIR:-} ]] || die "Run scripts/build.sh"
+[[ -x $SDK_DIR/staging_dir/host/bin/apk ]] || die "SDK has no host APK tool"
+apk="$SDK_DIR/staging_dir/host/bin/apk"
+pw2="$CACHE/passwall2-$PW2_COMMIT.tar.gz"
+cached "https://codeload.github.com/Openwrt-Passwall/openwrt-passwall2/tar.gz/$PW2_COMMIT" "$pw2" "$PW2_SHA256"
+mkdir "$SDK_DIR/local-passwall2"
+tar -xzf "$pw2" --strip-components=1 --no-same-owner -C "$SDK_DIR/local-passwall2"
+app="$SDK_DIR/local-passwall2/luci-app-passwall2"
+
+# The upstream tree uses legacy directory names; pinned LuCI matches BCP 47.
+mv -- "$app/po/zh-cn" "$app/po/zh_Hans"
+mv -- "$app/po/zh-tw" "$app/po/zh_Hant"
+cp "$ROOT/config/build/feeds.conf" "$SDK_DIR/feeds.conf"
+
+cd "$SDK_DIR"
+./scripts/feeds update -a
+while read -r method name source; do
+    if [[ $name == --root=package ]]; then
+        read -r method name source < <(printf '%s\n' "$source")
+    fi
+    [[ $(git -C "feeds/$name" rev-parse HEAD) == "${source##*^}" ]] ||
+        die "Feed checkout differs from lock: $name"
+done < feeds.conf
+./scripts/feeds install -a
+cp -a "$app" package/luci-app-passwall2
+
+# Keep the SDK's ABI configuration. Override only these package symbols.
+python3 - "$ROOT/config/build/sdk.config" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+fragment = Path(sys.argv[1]).read_text()
+symbols = set(re.findall(r"(?:^|^# )(CONFIG_[\w-]+)(?:=| is not set)", fragment, re.M))
+config = Path(".config")
+base = config.read_text() if config.exists() else ""
+lines = [line for line in base.splitlines()
+         if not any(line.startswith((symbol + "=", "# " + symbol + " is not set"))
+                    for symbol in symbols)]
+config.write_text("\n".join(lines) + "\n" + fragment)
+PY
+make defconfig
+grep -qx 'CONFIG_USE_APK=y' .config || die "SDK did not select APK"
+for cfg in 'CONFIG_PACKAGE_luci-app-passwall2=m' 'CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=m'; do
+    grep -Fxq "$cfg" .config || die "SDK Kconfig did not retain $cfg"
+done
+make -j"$JOBS" V=s package/luci-app-passwall2/compile
+
+mkdir -p "$OUT/apks"
+apps=(luci-app-passwall2 luci-i18n-passwall2-zh-cn)
+for name in "${apps[@]}"; do
+    mapfile -t candidates < <(find bin -type f -name "$name-${PW2_TAG%-*}*.apk")
+    [[ ${#candidates[@]} == 1 ]] || die "Expected one APK for $name, found ${#candidates[@]}"
+    file="$OUT/apks/${candidates[0]##*/}"
+    cp -- "${candidates[0]}" "$file"
+    "$apk" adbsign --reset-signatures --sign "$SIGNING_DIR/private.pem" "$file"
+    "$apk" verify --keys-dir "$SIGNING_DIR/public" "$file"
+    "$apk" adbdump "$file" | awk '/^paths:/ {done=1} !done' > "$OUT/evidence/$name.apk-info.txt"
+    grep -Fxq '  arch: noarch' "$OUT/evidence/$name.apk-info.txt" ||
+        die "Wrong architecture for $name"
+done
+cp "$SIGNING_DIR/public/r619ac-lite.pem" "$OUT/apks/"
