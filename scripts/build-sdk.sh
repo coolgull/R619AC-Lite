@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname -- "$0")/common.sh"
-need git make openssl
+need git make openssl timeout
 [[ -n ${SDK_DIR:-} && -n ${SIGNING_DIR:-} ]] || die "Run scripts/build.sh"
 [[ -x $SDK_DIR/staging_dir/host/bin/apk ]] || die "SDK has no host APK tool"
 apk="$SDK_DIR/staging_dir/host/bin/apk"
@@ -22,15 +22,23 @@ done
 cp "$ROOT/config/build/feeds.conf" "$SDK_DIR/feeds.conf"
 
 cd "$SDK_DIR" || die "Cannot enter SDK directory"
-./scripts/feeds update -a
+# Only the base, LuCI and packages feeds supply the selected SDK recipe.
+# Keep the other release feeds locked for a possible source build.
+export GIT_TERMINAL_PROMPT=0
+log "Fetching locked SDK feeds: base, packages, luci"
+timeout --kill-after=30s 8m ./scripts/feeds update base packages luci
 while read -r _ name source; do
     if [[ $name == --root=package ]]; then
         read -r name source <<<"$source"
     fi
+    case "$name" in base|packages|luci) ;; *) continue ;; esac
     [[ $(git -C "feeds/$name" rev-parse HEAD) == "${source##*^}" ]] ||
         die "Feed checkout differs from lock: $name"
 done < feeds.conf
-./scripts/feeds install -a
+for feed in base packages luci; do
+    log "Installing SDK feed metadata: $feed"
+    timeout --kill-after=30s 8m ./scripts/feeds install -p "$feed" -a
+done
 cp -a "$app" package/luci-app-passwall2
 
 # Keep the SDK's ABI configuration. Override only these package symbols.

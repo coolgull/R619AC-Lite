@@ -19,7 +19,7 @@ exec > >(tee "$OUT/logs/build.log") 2>&1
 
 # Ensure results from an earlier run cannot appear as this run's outputs.
 rm -rf -- "$OUT/apks" "$OUT/firmware" "$OUT/official-recovery" "$OUT/verification" "$EVIDENCE"
-rm -f -- "$WORK/release.verified" "$OUT/SHA256SUMS" "$OUT/provenance.txt"
+rm -f -- "$OUT/SHA256SUMS" "$OUT/provenance.txt"
 mkdir -p "$EVIDENCE"
 {
     printf 'status=test-candidate-unverified\nrevision=%s\n' "$(git -C "$ROOT" rev-parse HEAD)"

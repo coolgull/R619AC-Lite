@@ -95,4 +95,3 @@ for file in "$ib_name" "$sdk_name"; do
     cached "$TARGET_URL/$file" "$release_cache/$file" "$hash"
     printf '%s\t%s\n' "$hash" "$TARGET_URL/$file" >> "$release_dir/toolchains.tsv"
 done
-touch "$WORK/release.verified"
