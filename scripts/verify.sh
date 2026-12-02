@@ -32,6 +32,12 @@ compatible=$(fdtget "$report/device.dtb" / compatible)
 bootargs=$(fdtget "$report/device.dtb" /chosen bootargs-append)
 [[ $bootargs == *'ubi.mtd=ubi root=/dev/ubiblock0_1'* ]] || die "Unexpected UBI boot parameters"
 printf '%s\n' "$bootargs" > "$report/device-bootargs.txt"
+nand_node='/soc/nand-controller@79b0000/nand@0/partitions/partition@0'
+nand_label=$(fdtget "$report/device.dtb" "$nand_node" label)
+nand_reg=$(fdtget -t x "$report/device.dtb" "$nand_node" reg)
+[[ $nand_label == ubi && $nand_reg == "0 $(printf '%x' "$NAND_BYTES")" ]] ||
+    die "Unexpected NAND write target in candidate DTB: $nand_label $nand_reg"
+printf '%s: %s %s\n' "$nand_node" "$nand_label" "$nand_reg" > "$report/device-nand.txt"
 
 rescue_dir="$OUT/official-recovery"
 if [[ -d $rescue_dir ]]; then
@@ -64,14 +70,14 @@ sudo -n tee "$guest/tmp/generate-configs" >/dev/null <<'SH'
 #!/bin/sh
 set -eu
 cd /tmp
-exec /qemu-arm-static /usr/bin/lua /tmp/protocol-outbounds.lua /usr/lib/lua/luci/passwall2 "$1" "$2"
+exec /qemu-arm-static -cpu cortex-a7 /usr/bin/lua /tmp/protocol-outbounds.lua /usr/lib/lua/luci/passwall2 "$1" "$2"
 SH
-sudo -n chroot "$guest" /qemu-arm-static /bin/sh /tmp/generate-configs "${SING_BOX_VERSION%-r*}" "${XRAY_VERSION%-r*}"
+sudo -n chroot "$guest" /qemu-arm-static -cpu cortex-a7 /bin/sh /tmp/generate-configs "${SING_BOX_VERSION%-r*}" "${XRAY_VERSION%-r*}"
 for core in sing-box xray; do
     runner="$guest_dir/$core"
     cat > "$runner" <<RUNNER
 #!/usr/bin/env bash
-exec sudo -n chroot --userspec=0:0 "$guest" /qemu-arm-static /bin/sh -c 'cd /tmp; exec /qemu-arm-static /usr/bin/$core "\$@"' "$core" "\$@"
+exec sudo -n chroot --userspec=0:0 "$guest" /qemu-arm-static -cpu cortex-a7 /bin/sh -c 'cd /tmp; exec /qemu-arm-static -cpu cortex-a7 /usr/bin/$core "\$@"' "$core" "\$@"
 RUNNER
     chmod +x "$runner"
 done

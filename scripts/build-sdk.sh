@@ -73,7 +73,21 @@ grep -qx 'CONFIG_USE_APK=y' .config || die "SDK did not select APK"
 for cfg in 'CONFIG_PACKAGE_luci-app-passwall2=m' 'CONFIG_PACKAGE_luci-i18n-passwall2-zh-cn=m'; do
     grep -Fxq "$cfg" .config || die "SDK Kconfig did not retain $cfg"
 done
-make -j"$JOBS" V=s package/luci-app-passwall2/compile
+# The source tree adds target runtime dependencies to package/compile as
+# well. Build the two host tools explicitly, then package only this Lua app.
+# ImageBuilder still resolves and verifies every declared runtime dependency.
+host_target() {
+    awk -v name="$1" '$1 ~ ("^buildtypes-.*/" name "$") && $0 ~ /(^| )host( |$)/ {
+        sub(/^buildtypes-/, "", $1); print "package/" $1 "/host/compile"; n++
+    } END { if(n != 1) exit 1 }' tmp/.packagedeps ||
+        die "Cannot identify a unique SDK host build for $1"
+}
+lua_target=$(host_target lua)
+luci_target=$(host_target luci-base)
+log "Compiling host tooling: $lua_target, $luci_target"
+make -j"$JOBS" V=s "$lua_target" "$luci_target"
+log "Packaging PassWall2 without rebuilding the signed release runtime packages"
+make -j"$JOBS" V=s NO_DEPS=1 package/luci-app-passwall2/compile
 
 mkdir -p "$OUT/apks"
 apps=(luci-app-passwall2 luci-i18n-passwall2-zh-cn)
